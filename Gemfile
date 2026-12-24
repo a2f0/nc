@@ -4,5 +4,7 @@ source 'https://rubygems.org'
 
 ruby file: '.ruby-version'
 
-gem 'fastlane', '~> 2.240'
-gem 'rubocop', '~> 1.90'
+# Both are capped; docs/dependency-upgrades.md says why.
+gem 'fastlane', '~> 2.241.2'
+gem 'rexml', '3.4.4'
+gem 'rubocop', '~> 1.93'
