@@ -138,10 +138,12 @@ Update gems by name with `bundle lock --conservative --update <gem>...`, never a
 [Ruby advisory database](https://github.com/rubysec/ruby-advisory-db). That check misses any
 gem that comes with Ruby and is not in the lock.
 
-Holding deployment tools does not make their dependency graphs advisory-free.
-Wrangler's Miniflare dependency pins an affected Undici release; the
-[Undici advisory](https://github.com/advisories/GHSA-4qv8-2p9j-2685)
-identifies fixes starting at 7.30.1 on that line.
+`bun audit` can pass while Wrangler and its Miniflare still pin affected packages: 4.177.0
+brings undici 8.13.1 and ws 8.23.1, and their maintainers list fixes in 8.14.1
+([undici](https://github.com/nodejs/undici/security/advisories)) and 8.23.4
+([ws](https://github.com/websockets/ws/security/advisories)). Only development and deployment
+tooling loads them, never the deployed site. Don't override those exact pins; take the next
+Wrangler that moves them.
 
 Re-audit both complete graphs on every upgrade. An override, mocked lane test, or
 successful bundle alone cannot establish store/deployment safety.
