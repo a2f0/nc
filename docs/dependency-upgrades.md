@@ -118,7 +118,7 @@ after these checks; put their results in the PR and say that no store action ran
   the lanes pass still exist.
 - Test the fix itself with fake credentials in a temporary home folder.
 
-The `Gemfile` caps two gems:
+The `Gemfile` constrains three gems:
 
 - **fastlane below 2.242.0.** From there `create_keychain` and `delete_keychain` call the
   `security` gem instead of the shell. The tests here replace both actions, but a check that
@@ -126,17 +126,17 @@ The `Gemfile` caps two gems:
   default keychain. 2.241.2 is the minimum: older versions leave the Apple ID session and
   App Store Connect keys readable by the machine's other accounts
   ([GHSA-m67f-ghvw-j7qp](https://github.com/fastlane/fastlane/security/advisories/GHSA-m67f-ghvw-j7qp)).
-- **rexml at 3.4.4**, which no advisory affects. From 3.4.5, CFPropertyList 3.0.8 crashes
-  when it writes a plist. Remove the pin when a newer CFPropertyList fixes that.
+- **psych at 5.5.4 or later.** fastlane and RuboCop load it without depending on it, so
+  without this line they get the copy inside Ruby, which `Gemfile.lock` does not show. Ruby
+  4.0.10's copy, 5.3.1, has [YAML advisories](https://github.com/ruby/psych/security/advisories).
+  Remove the line once the pinned Ruby bundles a fixed psych.
+- **rexml at 3.4.4.** From 3.4.5, CFPropertyList 3.0.8 crashes when it writes a plist.
+  Remove the pin when a newer CFPropertyList fixes that.
 
 Update gems by name with `bundle lock --conservative --update <gem>...`, never all at once.
 `bun audit` does not read `Gemfile.lock`, so check its gems against the
-[Ruby advisory database](https://github.com/rubysec/ruby-advisory-db). That check cannot
-see gems Ruby itself supplies: `psych` is one, so its fixes arrive with a Ruby release that
-bundles 5.5.4 or later. Until then its
-[YAML advisories](https://github.com/ruby/psych/security/advisories) stay open. They need
-YAML or strings from an attacker; here YAML holds only this repository's files and
-fastlane's Apple session.
+[Ruby advisory database](https://github.com/rubysec/ruby-advisory-db). That check misses any
+gem that comes with Ruby and is not in the lock.
 
 Holding deployment tools does not make their dependency graphs advisory-free.
 Wrangler's Miniflare dependency pins an affected Undici release; the
