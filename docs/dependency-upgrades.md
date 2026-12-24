@@ -12,11 +12,12 @@ compatibility matrices and migrations together, then run `bun run check` and
 audit resolved dependencies. Keep intentional minimum OS versions and supported toolchains
 explicit. Bun owns `bun.lock`; Bundler owns `Gemfile.lock`.
 
-`mise.lock` is committed beside `.mise.toml`; regenerate it with `mise lock` whenever
-`.mise.toml` changes. CI's mise action installs with `--locked`, so every job's tools need
-entries for its runner's platform. Every workflow's mise-action `version` must read the
+`mise.lock` is committed beside `.mise.toml`; refresh it with `mise lock <tool>` for each
+tool that changes there. CI's mise action installs with `--locked`, so every job's tools
+need entries for its runner's platform. Every workflow's mise-action `version` must read the
 lockfile's `lockfile_version` (format 4 needs mise 2026.11.1 or later): move those pins
-before the lock's format.
+before the lock's format. Locking Ruby 4.0.10 needs mise 2026.12.16; 2026.11.8 rejects its
+attestations.
 
 Select Ruby and isolate `GEM_HOME`, `GEM_PATH`, `BUNDLE_PATH`,
 `BUNDLE_APP_CONFIG`, and `BUNDLE_USER_HOME` before any gem or bundle write;
@@ -56,6 +57,12 @@ before changing Gradle or the build JDK. The build uses a maintained Temurin LTS
 release; Java source/bytecode compatibility remains 17 and the minimum Android
 version remains API 26. Regenerate both wrapper scripts with the selected Gradle
 and verify the distribution SHA-256; the wrapper jar stays gitignored.
+
+Keep Java on Temurin 25.0.5+8, which `mise.lock` pins by checksum, while Adoptium
+investigates [compromised bot accounts](https://github.com/adoptium/infrastructure/issues/4634).
+Don't take another Temurin build or query `api.adoptium.net` until Adoptium says which
+releases are safe. Lock other tools by name (`mise lock <tool>`), and check that the Java
+entries in `mise.lock` did not change.
 
 Android Lint's version follows AGP, and Slack's compose-lints is built against a specific
 Lint version, so move them together. Keep AGP on the 9.4 line while
@@ -97,37 +104,47 @@ changed the default; enabling upload later needs an explicit decision about the
 source content sent to Cloudflare. This setting does not remove `.map` files
 already emitted by the static website build.
 
-Fastlane and its release SDK dependencies remain a coupled store-tool group;
-RuboCop only lints and isn't part of it.
-The lanes register identifiers, create/renew profiles, modify signing keychains,
-and publish store builds and listings. Mocked helper tests validate local lane
-logic, but do not preview those real effects. Hold this group until a genuine
-read-only preview of the affected store operations is available; never run a
-publishing lane just to test an upgrade. Recheck the selected
-[Fastlane release notes](https://github.com/fastlane/fastlane/releases) and Ruby
-advisory audit before revisiting it.
+Fastlane and its release SDK dependencies are one store-tool group; RuboCop only
+lints and isn't part of it. The lanes register identifiers, create and renew profiles,
+modify signing keychains, and publish store builds and listings, and nothing previews
+those effects without making them. Never run a store lane to test an upgrade. Hold the
+group for ordinary releases. A security fix for code the lanes reach may still move it,
+after these checks; put their results in the PR and say that no store action ran:
+
+- Read the release's changes to every action and library the lanes use.
+- Run the fastlane tests, whose fakes never reach `security`, Apple, or Google, in a
+  sandbox that blocks the network, `/usr/bin/security`, the keychains, and `.secrets`.
+- In the same sandbox, load every lane without running it, and check that the options
+  the lanes pass still exist.
+- Test the fix itself with fake credentials in a temporary home folder.
+
+The `Gemfile` constrains three gems:
+
+- **fastlane below 2.242.0.** From there `create_keychain` and `delete_keychain` call the
+  `security` gem instead of the shell. The tests here replace both actions, but a check that
+  runs the real ones must also stub `Security::Command.run`, or it changes the machine's
+  default keychain. 2.241.2 is the minimum: older versions leave the Apple ID session and
+  App Store Connect keys readable by the machine's other accounts
+  ([GHSA-m67f-ghvw-j7qp](https://github.com/fastlane/fastlane/security/advisories/GHSA-m67f-ghvw-j7qp)).
+- **psych at 5.5.4 or later.** fastlane and RuboCop load it without depending on it, so
+  without this line they get the copy inside Ruby, which `Gemfile.lock` does not show. Ruby
+  4.0.10's copy, 5.3.1, has [YAML advisories](https://github.com/ruby/psych/security/advisories).
+  Remove the line once the pinned Ruby bundles a fixed psych.
+- **rexml at 3.4.4.** From 3.4.5, CFPropertyList 3.0.8 crashes when it writes a plist.
+  Remove the pin when a newer CFPropertyList fixes that.
+
+Update gems by name with `bundle lock --conservative --update <gem>...`, never all at once.
+`bun audit` does not read `Gemfile.lock`, so check its gems against the
+[Ruby advisory database](https://github.com/rubysec/ruby-advisory-db). That check misses any
+gem that comes with Ruby and is not in the lock.
 
 Holding deployment tools does not make their dependency graphs advisory-free.
 Wrangler's Miniflare dependency pins an affected Undici release; the
 [Undici advisory](https://github.com/advisories/GHSA-4qv8-2p9j-2685)
 identifies fixes starting at 7.30.1 on that line.
 
-Addressable in Fastlane and its SDK graph is also affected by
-[upstream advisories](https://github.com/sporkmonger/addressable/security/advisories/GHSA-4w5q-wg7v-w6gp),
-with fixes starting at 2.9.1. Unlike Undici, this is not a resolver constraint:
-Fastlane's existing ranges permit 2.9.1 without upgrading Fastlane. The blocker
-is the missing read-only store-effect preview for the changed URI-handling library
-used by the release SDKs. Local mocked lane tests do not exercise the real Apple
-and Google API requests, signing/profile operations, or publication targets.
-Keep this advisory-bearing dependency unchanged until that preview can establish
-those effects without publishing or mutating production. Once available, prefer a
-conservative Addressable-only update and its regression checks; do not require a
-Fastlane version change merely to take the security patch.
-
 Re-audit both complete graphs on every upgrade. An override, mocked lane test, or
-successful bundle alone cannot establish store/deployment safety. Remove these
-holds only after the resolved graph is fixed and the corresponding real-environment
-preview and regression gates pass.
+successful bundle alone cannot establish store/deployment safety.
 
 ## Recording an upgrade
 
