@@ -47,14 +47,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,7 +67,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -88,9 +88,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.net.toUri
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import net.a2f0.nc.BuildConfig
@@ -304,7 +302,10 @@ private fun SheetContent(sheet: Sheet, onDismiss: () -> Unit, content: @Composab
     val lightSystemBars = !LocalAppearancePreferences.current.appearance.isDark(isSystemInDarkTheme())
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
         containerColor = MaterialTheme.colorScheme.surface,
         // The sheet owns a separate window, so its system bars need the same override.
         properties = ModalBottomSheetProperties(
@@ -312,17 +313,6 @@ private fun SheetContent(sheet: Sheet, onDismiss: () -> Unit, content: @Composab
             isAppearanceLightNavigationBars = lightSystemBars,
         ),
     ) {
-        // Material 3 1.4 applies the properties only when creating its window.
-        // Update that same window when appearance changes while the sheet is open.
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect {
-            window?.let {
-                WindowCompat.getInsetsController(it, it.decorView).apply {
-                    isAppearanceLightStatusBars = lightSystemBars
-                    isAppearanceLightNavigationBars = lightSystemBars
-                }
-            }
-        }
         Column(
             verticalArrangement = Arrangement.spacedBy(SheetSpacing),
             modifier = Modifier
@@ -598,6 +588,9 @@ private fun PlayerBar(
 @Composable
 private fun VolumeSlider(volume: Float, onVolumeChange: (Float) -> Unit, modifier: Modifier = Modifier) {
     val description = stringResource(R.string.volume)
+    // Not rememberSliderState, which reads the volume only once: it can also change elsewhere.
+    val slider = remember { SliderState(volume) }
+    slider.value = volume
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -609,7 +602,7 @@ private fun VolumeSlider(volume: Float, onVolumeChange: (Float) -> Unit, modifie
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Slider(
-            value = volume,
+            state = slider,
             onValueChange = onVolumeChange,
             colors = SliderDefaults.colors(
                 thumbColor = MaterialTheme.colorScheme.onSurface,

@@ -15,7 +15,9 @@ val uploadKeyPassword = providers.environmentVariable("ANDROID_KEYSTORE_KEY_PASS
 
 android {
     namespace = "net.a2f0.nc"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         // Permanent once published on Google Play.
