@@ -54,8 +54,10 @@ AGP's [built-in Kotlin support](https://developer.android.com/build/migrate-to-b
 Check the [AGP compatibility table](https://developer.android.com/build/releases/agp-9-4-0-release-notes)
 and [Gradle compatibility matrix](https://docs.gradle.org/current/userguide/compatibility.html)
 before changing Gradle or the build JDK. The build uses a maintained Temurin LTS
-release; Java source/bytecode compatibility remains 17 and the minimum Android
-version remains API 26. Regenerate both wrapper scripts with the selected Gradle
+release; Java source/bytecode compatibility remains 17, `minSdk` remains API 26,
+`targetSdk` remains 37, and `compileSdk` uses Android SDK 37.2
+(`release(37) { minorApiLevel = 2 }` in `android/app/build.gradle.kts`) for
+Compose BOM 2026.12.00's minor-SDK dependencies. Regenerate both wrapper scripts with the selected Gradle
 and verify the distribution SHA-256; the wrapper jar stays gitignored.
 
 Keep Java on Temurin 25.0.5+8, which `mise.lock` pins by checksum, while Adoptium
@@ -75,8 +77,8 @@ Detekt's [compatibility table](https://detekt.dev/docs/introduction/compatibilit
 lists its build/test combination, not enforced version equality: its Gradle plugin uses
 compile-only Kotlin/AGP dependencies. A newer combination still needs real
 analysis/build verification; do not call it upstream-tested solely because resolution
-succeeds. Detekt stays on its 2.0 prereleases, built for Kotlin 2.4
-and AGP 9, because its stable 1.23 line predates both; take 2.0.0 once it's released. ktlint,
+succeeds. Detekt stays on its 2.0 prereleases (built for Kotlin 2.5
+and AGP 9) because its stable 1.23 line predates both; take 2.0.0 once it's released. ktlint,
 SwiftFormat, and SwiftLint are pinned in `.mise.toml`. A new release, or a new Xcode with
 its warnings now errors, can add findings: run `bun run format:kotlin`, `bun run format:swift`,
 and the Gradle analysis, and fix them in the upgrade.
