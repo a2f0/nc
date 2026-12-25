@@ -30,10 +30,16 @@ final class NoiseRenderer: Sendable {
 
     /// `format` must be a non-interleaved float format, as from
     /// `AVAudioFormat(standardFormatWithSampleRate:channels:)`.
-    func makeSourceNode(format: AVAudioFormat) -> AVAudioSourceNode {
+    func makeSourceNode(
+        format: AVAudioFormat,
+        leftSeed: UInt32 = .random(in: 1...UInt32.max),
+        rightSeed: UInt32 = .random(in: 1...UInt32.max),
+    ) -> AVAudioSourceNode {
         let state = RenderState(
             sampleRate: format.sampleRate,
             volume: Float(bitPattern: volumeGain.load(ordering: .relaxed)),
+            leftSeed: leftSeed,
+            rightSeed: rightSeed,
         )
         return unsafe AVAudioSourceNode(format: format) { [self] _, _, frameCount, audioBufferList in
             let buffers = unsafe UnsafeMutableAudioBufferListPointer(audioBufferList)
@@ -68,11 +74,11 @@ private final class RenderState: @unchecked Sendable {
     let gainStep: Float
     let volumeStep: Float
 
-    init(sampleRate: Double, volume: Float) {
+    init(sampleRate: Double, volume: Float, leftSeed: UInt32, rightSeed: UInt32) {
         noise = NoiseGenerator(
             sampleRate: sampleRate,
-            leftSeed: .random(in: 1...UInt32.max),
-            rightSeed: .random(in: 1...UInt32.max),
+            leftSeed: leftSeed,
+            rightSeed: rightSeed,
         )
         self.volume = volume
         gainStep = Float(1 / (sampleRate * NoiseRenderer.fadeDuration))

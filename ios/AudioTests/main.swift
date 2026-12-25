@@ -32,11 +32,16 @@ final class Harness {
     private let buffer: AVAudioPCMBuffer
 
     /// `volume` is set before the source node exists, like a volume restored at launch.
-    init(volume: Double = 1, noise: NoiseType = .white) throws {
+    init(
+        volume: Double = 1,
+        noise: NoiseType = .white,
+        leftSeed: UInt32 = 0x1234_5678,
+        rightSeed: UInt32 = 0x9ABC_DEF0,
+    ) throws {
         renderer.setVolume(volume)
         renderer.setNoise(noise)
         try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4800)
-        let source = renderer.makeSourceNode(format: format)
+        let source = renderer.makeSourceNode(format: format, leftSeed: leftSeed, rightSeed: rightSeed)
         engine.attach(source)
         engine.connect(source, to: engine.mainMixerNode, format: format)
         try engine.start()
@@ -108,8 +113,8 @@ do {
     for noise in NoiseType.allCases {
         let harness = try Harness(noise: noise)
         _ = try harness.render(seconds: 0.5)
-        // Waves rise and fall, so they're measured over many of them.
-        let (expected, seconds, tolerance) = noise == .waves ? (-23.0, 120.0, 2.0) : (-17.0, 2.0, 0.6)
+        // Waves rise and fall over many seconds; steady noises match web/Android's 10 s window.
+        let (expected, seconds, tolerance) = noise == .waves ? (-23.0, 120.0, 2.0) : (-17.0, 10.0, 0.6)
         let level = try harness.render(seconds: seconds)
         check(near(level, expected, within: tolerance), "\(noise) plays at about \(Int(expected)) dBFS (\(level))")
     }
