@@ -1,6 +1,6 @@
 {
   "name": "nc",
-  "version": "1.0.78",
+  "version": "1.0.79",
   "private": true,
   "license": "UNLICENSED",
   "packageManager": "bun@1.5.0",
@@ -46,7 +46,7 @@
     "web:deploy:preview": "wrangler deploy --config web/wrangler.jsonc --dry-run"
   },
   "devDependencies": {
-    "@a2f0/agent-tool": "0.1.109",
+    "@a2f0/agent-tool": "0.1.118",
     "@a2f0/ct-client": "0.1.8",
     "@types/bun": "1.5.0",
     "fake-indexeddb": "6.2.9",
