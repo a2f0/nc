@@ -1,6 +1,6 @@
 {
   "name": "nc",
-  "version": "1.0.78",
+  "version": "1.0.79",
   "private": true,
   "license": "UNLICENSED",
   "packageManager": "bun@1.5.0",
