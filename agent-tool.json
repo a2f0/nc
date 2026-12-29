@@ -34,15 +34,16 @@
   "review": {
     "claudeModel": null,
     "codexModel": null,
-    "opencodeModel": "deepseek/deepseek-v4-pro",
-    "opencodeVariants": {
-      "low": "low",
-      "medium": "medium",
-      "high": "high",
-      "xhigh": "max",
-      "max": "max"
-    },
     "timeoutMs": 600000
+  },
+  "skills": {
+    "profiles": [
+      "core",
+      "code",
+      "web",
+      "mobile",
+      "media"
+    ]
   },
   "versions": {
     "packages": [

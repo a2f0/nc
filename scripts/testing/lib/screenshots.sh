@@ -8,14 +8,14 @@ SCREENSHOT_FLOWS_DIR="$SCREENSHOTS_REPO_ROOT/maestro/screenshots"
 SCREENSHOT_OUTPUT_ROOT="${SCREENSHOT_OUTPUT_DIR:-$SCREENSHOTS_REPO_ROOT/.screenshots}"
 
 # A capture.json there, or a link (the shared store), means the folder holds a
-# shared capture, which the take-screenshots skill records: it writes a running
+# shared capture, which the capture-artifacts skill records: it writes a running
 # record before it runs this capture. Writing there without it would leave images
 # no record vouches for, so refuse; this capture never edits the record.
 capture_record="$SCREENSHOT_OUTPUT_ROOT/capture.json"
 if { [ -e "$capture_record" ] || [ -L "$SCREENSHOT_OUTPUT_ROOT" ]; } &&
   ! grep -Eqs '"status": *"running"' "$capture_record"; then
   echo "Error: $SCREENSHOT_OUTPUT_ROOT holds shared screenshots; capture them through the" >&2
-  echo "take-screenshots skill, or set SCREENSHOT_OUTPUT_DIR to another folder for a local look." >&2
+  echo "capture-artifacts skill, or set SCREENSHOT_OUTPUT_DIR to another folder for a local look." >&2
   exit 1
 fi
 
