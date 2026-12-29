@@ -2,8 +2,9 @@
 
 Start with the [quick start](../README.md#quick-start), then each platform's README for
 building it ([iOS](../ios/README.md), [Android](../android/README.md), [web](../web/README.md)).
-[AGENTS.md](../AGENTS.md) defines the full validation and shipping requirements;
-[dependency maintenance](dependency-upgrades.md) covers upgrades.
+[AGENTS.md](../AGENTS.md) defines validation and shipping policy (individual checks live in
+`scripts/testing/check.json` and `package.json`); [dependency maintenance](dependency-upgrades.md)
+covers upgrades.
 
 ## Setup
 

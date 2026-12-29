@@ -12,24 +12,24 @@ Setup: `mise install`, `bundle install`, `bun install`, Playwright Chromium, `bu
 `sh scripts/dev/ensureGradleWrapper.sh` (native builds need Xcode/Android SDK;
 [setup](docs/development.md#setup)).
 
-Pre-push (`pushGate`) is static-only; `bun run check` (`scripts/testing/check.json`) is a run
-group matching CI locally (run directly); CI (`CI gate`) is authoritative
-(`agent-tool pr logs --head <commit>`). Verify behavior in simulator, emulator, or
-`bun run web:dev`; `bun run screenshots` runs Android's minified R8 release build (debug builds
-hide release-only crashes). Capture via `capture-artifacts` and check `screenshots status`
-before listing uploads.
+Pre-push (`pushGate`) is static-only; run covering tests/builds before pushing. `bun run check`
+(`scripts/testing/check.json`) is a run group matching CI locally (run directly); CI
+(`CI gate`) is authoritative (`bun run agent-tool pr logs --head <commit>`). Verify behavior in
+simulator, emulator, or `bun run web:dev`; `bun run screenshots` runs Android's minified R8
+release build (debug builds hide release-only crashes). Capture via `capture-artifacts` and
+check `bun run agent-tool screenshots status` before listing uploads.
 
 ## Output capture
 
-Run Bun tests via `agent-tool bun test --log` and noisy finite commands via
+Run Bun tests via `bun run agent-tool bun test --log` and noisy finite commands via
 `bun run --silent agent:run --label <name> -- <cmd>`; inspect
 `bun run --silent agent:logs <log>` for warnings/timings/artifacts on exit 0. Run
 `bun run check` (never wrap run groups), reviews, version prep, audits, previews, and
-interactive tools/servers directly; check push timings via `agent-tool runs list --head <commit>`.
+interactive tools/servers directly; push timings: `bun run agent-tool runs list --head <commit>`.
 
 ## Disk space
 
-Never stop/wait/ask on low disk or `ENOSPC`: run `bun run agent-tool space --ensure 20 --apply` before heavy builds/tests or on `No space left on device` (same for subagents); if still short, follow `space-cleanup`.
+Never stop/wait/ask on low disk or `ENOSPC`: run `bun run agent-tool space --ensure 20 --apply` before heavy builds/tests or on `ENOSPC` (same for subagents); if still short, follow `space-cleanup`.
 
 ## Conventions
 
@@ -68,7 +68,7 @@ Use `ship-pr` (independent reviewer, `CI gate`), `update-dependencies`
 managed skills or permission rules.
 
 **Versions:** root `package.json` is the web About-sheet version, bumped one patch past base
-per shipped change (`versions prepare "$BASE_OID"` after integration/repairs and before review;
-`versions resolve-conflicts` + `git commit --no-edit`; `versions check "$BASE_OID"` before
-merge). Mobile versions: `ios/Config/Base.xcconfig`, `android/app/build.gradle.kts`. Manual web
-deploy: `bun run web:deploy` (`nc.a2f0.net`).
+per shipped change (`bun run agent-tool versions prepare "$BASE_OID"` after integration/repairs
+and before review; `versions resolve-conflicts` + `git commit --no-edit`; `versions check "$BASE_OID"`
+before merge). Mobile versions: `ios/Config/Base.xcconfig`, `android/app/build.gradle.kts`.
+Deploy web manually: `bun run web:deploy` (`nc.a2f0.net`).
