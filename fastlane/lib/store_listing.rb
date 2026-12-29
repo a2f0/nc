@@ -23,7 +23,7 @@ module StoreListing
   def self.with_shared_capture(screenshots_dir, platform:, announce: ->(line) { puts line })
     before = read_capture(screenshots_dir)
     if before.nil? && File.symlink?(screenshots_dir) && !Dir.empty?(screenshots_dir)
-      raise 'The shared screenshots have no capture record; capture once through the take-screenshots skill.'
+      raise 'The shared screenshots have no capture record; capture once through the capture-artifacts skill.'
     end
 
     announce.call(capture_provenance(before, platform)) if before

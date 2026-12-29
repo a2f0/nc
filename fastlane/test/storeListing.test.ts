@@ -181,7 +181,7 @@ test("without a capture record a plain folder is copied as it is", async () => {
 
 test("without a capture record a linked store is refused before copying", async () => {
   expect(await guard(undefined, undefined, "ios", true)).toEqual({
-    error: "The shared screenshots have no capture record; capture once through the take-screenshots skill.",
+    error: "The shared screenshots have no capture record; capture once through the capture-artifacts skill.",
     messages: [],
     copied: false,
   });
